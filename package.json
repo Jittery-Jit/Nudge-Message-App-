@@ -1,0 +1,77 @@
+{
+  "name": "nudge-lan",
+  "version": "1.1.0",
+  "description": "A little note, across the house. Private desktop messages over your home Wi-Fi.",
+  "main": "src/main.js",
+  "author": "Nudge contributors",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "test:unit": "node --test test/protocol.test.js test/store.test.js test/transport.test.js test/updates.test.js",
+    "check": "node scripts/check.js",
+    "build": "electron-builder --config electron-builder.config.cjs --publish never",
+    "build:mac": "electron-builder --config electron-builder.config.cjs --mac --publish never",
+    "build:win": "electron-builder --config electron-builder.config.cjs --win --publish never",
+    "build:linux": "electron-builder --config electron-builder.config.cjs --linux --publish never",
+    "configure-updates": "node scripts/configure-updates.js",
+    "release:version": "node scripts/release-version.js"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "build": {
+    "appId": "app.nudge.lan",
+    "productName": "Nudge",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.social-networking",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Nudge finds your household computers and sends notes over your local network."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Nudge-${version}-${arch}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "maintainer": "Nudge contributors"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jittery-Jit/Nudge-Message-App-.git"
+  }
+}

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Nudge — household reminders</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="updates.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-7 18-4-7-7-4L21 3Z"/><path d="m10 14 5-5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a15 15 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a3.5 3.5 0 0 1 4 0"/><circle cx="12" cy="20" r=".7"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></symbol>
+    <symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 14h16m-11-4 3 3 3-3m-3-5v8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9L14 3Z"/><path d="M14 3v7h7M7 14h9m-9 3h6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="1.5"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7m2-4v5l3 2"/></symbol>
+    <symbol id="i-dinner" viewBox="0 0 24 24"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M20 21V3c-4 2-5 6-5 10h5"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 14a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8Z"/><path d="M7 8h10M7 12h6"/></symbol>
+  </defs></svg>
+
+  <aside class="sidebar" aria-label="Workspace sidebar">
+    <a class="brand" href="#compose-view" aria-label="Nudge home"><span class="brand-mark"><svg class="icon"><use href="#i-check"/></svg></span>Nudge<span class="version">v<span id="version">1.0.0</span></span></a>
+    <p class="sidebar-caption">HOUSEHOLD WORKSPACE</p>
+    <nav class="navigation" aria-label="Main navigation">
+      <button class="nav-item active" data-view="compose" aria-current="page"><svg class="icon"><use href="#i-plus"/></svg><span>New message</span></button>
+      <button class="nav-item" data-view="activity"><svg class="icon"><use href="#i-history"/></svg><span>Activity</span><span class="nav-count" id="history-count">0</span></button>
+    </nav>
+    <section class="home-card" aria-label="Household connection">
+      <div class="sidebar-section-heading"><h2>Household</h2><button class="icon-button" id="refresh-button" aria-label="Refresh nearby computers" title="Refresh computers"><svg class="icon small"><use href="#i-refresh"/></svg></button></div>
+      <div class="network-summary"><svg class="icon"><use href="#i-wifi"/></svg><div><strong>Local network</strong><p id="network-count">Finding computers…</p></div></div>
+      <button class="text-button setup-link" id="setup-button">Connect a computer <svg class="icon small"><use href="#i-plus"/></svg></button>
+    </section>
+    <div class="sidebar-bottom">
+      <div class="this-device"><span class="device-avatar"><svg class="icon"><use href="#i-monitor"/></svg></span><div><strong id="this-device-name">This computer</strong><small><span class="status-dot" id="device-dot"></span><span id="listening-label">Ready to receive</span></small></div></div>
+      <button class="nav-item settings-nav" id="settings-button"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+      <p class="local-footnote"><svg class="icon small"><use href="#i-lock"/></svg>Private. On your Wi-Fi.</p>
+    </div>
+  </aside>
+
+  <header class="titlebar">
+    <span class="titlebar-caption">WORKSPACE <span>/</span> <strong id="view-caption">New message</strong></span>
+    <div class="titlebar-actions"><button class="update-button" id="update-button" type="button"><svg class="icon small"><use href="#i-refresh"/></svg><span>Check for updates</span></button><span class="privacy-badge"><svg class="icon small"><use href="#i-lock"/></svg> Household only</span><button class="icon-button" id="hide-button" aria-label="Hide to menu bar or system tray" title="Keep Nudge running in the background"><svg class="icon small"><use href="#i-hide"/></svg></button></div>
+  </header>
+
+  <main class="page" id="main-content">
+    <div class="page-heading"><div><p class="eyebrow">A DIRECT LINE TO THEIR SCREEN</p><h1 id="page-title">Send a reminder.</h1><p class="section-subtitle" id="page-subtitle">Choose a computer, write your message, and get it across.</p></div><span class="workspace-label"><svg class="icon small"><use href="#i-wifi"/></svg> Local delivery</span></div>
+
+    <div id="compose-view" class="main-grid">
+      <section class="compose-card card" aria-label="New message">
+        <form id="compose-form">
+          <div class="field-heading"><h2 id="recipient-label"><span class="step-number">01</span>Recipient</h2><span id="online-count">0 online</span></div>
+          <div id="recipients" class="recipients" role="group" aria-labelledby="recipient-label"></div>
+          <div id="no-peers" class="no-peers"><span class="empty-device"><svg class="icon"><use href="#i-monitor"/></svg></span><div><strong>No other computers connected</strong><p>Open Nudge on another computer with the same household code.</p><button type="button" id="pair-button" class="text-button">Connect a computer <svg class="icon small"><use href="#i-arrow"/></svg></button></div></div>
+          <div class="field-heading note-label"><label for="message"><span class="step-number">02</span>Message</label><button type="button" id="clear-draft" class="text-button subtle">Clear draft</button></div>
+          <div class="textarea-wrap"><textarea id="message" maxlength="4000" rows="7" placeholder="Time to wrap up. Please turn off your computer and get ready for bed." aria-describedby="word-help word-count" spellcheck="true"></textarea><div class="textarea-bottom"><span id="word-help">Keep it clear. Up to 99 words.</span><span class="word-count" id="word-count">0 <span>/ 99 words</span></span></div></div>
+          <div class="send-section"><p id="send-hint">Choose a computer and write a message to send.</p><div class="send-actions"><button class="button secondary" id="preview-button" type="button"><svg class="icon small"><use href="#i-eye"/></svg> Preview</button><button class="button primary send-button" id="send-button" type="submit" disabled><span>Send message</span><svg class="icon small"><use href="#i-arrow"/></svg></button></div></div>
+        </form>
+      </section>
+
+      <aside class="compose-tools" aria-label="Message tools">
+        <section class="templates card" aria-labelledby="templates-heading"><div class="tools-heading"><h2 id="templates-heading">Quick messages</h2><span>3 templates</span></div><p class="tools-subtitle">Start with a message. Make it yours.</p><div class="quick-notes">
+          <button type="button" data-quick="bedtime"><span class="template-icon bedtime"><svg class="icon"><use href="#i-moon"/></svg></span><span><strong>Bedtime</strong><small>Wrap up for the night</small></span><svg class="icon small template-arrow"><use href="#i-arrow"/></svg></button>
+          <button type="button" data-quick="dinner"><span class="template-icon dinner"><svg class="icon"><use href="#i-dinner"/></svg></span><span><strong>Dinner’s ready</strong><small>Bring everyone to the table</small></span><svg class="icon small template-arrow"><use href="#i-arrow"/></svg></button>
+          <button type="button" data-quick="checkin"><span class="template-icon checkin"><svg class="icon"><use href="#i-message"/></svg></span><span><strong>Check in</strong><small>Ask them to take a break</small></span><svg class="icon small template-arrow"><use href="#i-arrow"/></svg></button>
+        </div></section>
+        <section class="delivery-card" aria-labelledby="delivery-heading"><div class="delivery-diagram" aria-hidden="true"><span class="delivery-screen"><svg class="icon"><use href="#i-note"/></svg><span class="delivery-line"></span><span class="delivery-line short"></span><span class="delivery-check"><svg class="icon small"><use href="#i-check"/></svg></span></span></div><h2 id="delivery-heading">A message they’ll notice.</h2><p>Your reminder appears over their screen. They can dismiss it with a click.</p><div class="delivery-detail"><svg class="icon small"><use href="#i-check"/></svg>Track delivery in Activity</div></section>
+      </aside>
+    </div>
+
+    <section id="activity-view" class="activity-card card" aria-labelledby="activity-heading" hidden>
+      <div class="activity-header"><h2 id="activity-heading">Message history <span id="activity-total">0</span></h2><button class="text-button subtle" id="clear-history" title="Clear this computer’s message history">Clear history</button></div>
+      <div class="segmented" role="group" aria-label="Filter message history"><button class="active" data-filter="all" aria-pressed="true">All messages</button><button data-filter="outgoing" aria-pressed="false">Sent</button><button data-filter="incoming" aria-pressed="false">Received</button></div>
+      <div id="history-list" class="history-list"></div><button id="more-history" class="text-button more-history" hidden>Show more messages</button>
+    </section>
+    <footer class="page-footer"><span><svg class="icon small"><use href="#i-lock"/></svg>Direct between your computers. No account required.</span><span>Nudge · Household reminders</span></footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-header"><span class="dialog-eyebrow">WORKSPACE SETTINGS</span><button class="icon-button" id="close-settings" aria-label="Close settings"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <h2 id="settings-title">Set up your household.</h2><p class="section-subtitle">Connect your computers and choose how Nudge works.</p>
+    <form id="settings-form">
+      <label for="computer-name">Computer name</label><input id="computer-name" maxlength="40" required placeholder="e.g. Parent’s MacBook" autocomplete="off"><p class="field-help">Identifies this computer to your household.</p>
+      <label for="household-code">Household code</label><div class="code-input-row"><input id="household-code" type="password" maxlength="150" required autocomplete="off" spellcheck="false" aria-describedby="code-help"><button type="button" class="icon-button" id="reveal-code" aria-label="Show household code"><svg class="icon"><use href="#i-eye"/></svg></button><button type="button" class="icon-button" id="copy-code" aria-label="Copy household code"><svg class="icon"><use href="#i-copy"/></svg></button></div><p class="field-help" id="code-help">Use the <strong>same code on every computer</strong>. Paste an existing code or share this one with your household.</p>
+      <div class="settings-toggles">
+        <label class="toggle-row"><span><strong>Receive messages</strong><small>Show incoming reminders on this screen.</small></span><input type="checkbox" id="receive-toggle" class="toggle"></label>
+        <label class="toggle-row"><span><strong>Notification sound</strong><small>Play a chime when a message arrives.</small></span><input type="checkbox" id="sound-toggle" class="toggle"></label>
+        <label class="toggle-row"><span><strong>Open at login</strong><small id="login-help">Start in the menu bar or system tray.</small></span><input type="checkbox" id="login-toggle" class="toggle"></label>
+      </div>
+      <p id="settings-error" class="inline-error" role="alert" hidden></p><button class="button primary save-settings" id="save-settings" type="submit">Save settings <svg class="icon small"><use href="#i-check"/></svg></button>
+    </form>
+    <section class="update-panel" aria-labelledby="update-heading"><div><strong id="update-heading">App updates</strong><p id="update-status" role="status" aria-live="polite">Check for a newer version.</p></div><button class="button secondary" id="settings-update-button" type="button">Check for updates</button></section>
+    <details id="connection-details"><summary>Connection help & manual setup</summary><div class="connection-content"><p>Keep both computers awake, on the same Wi-Fi, with Nudge running. Allow Nudge on your private network if the firewall asks.</p><p><strong>This computer’s address</strong></p><div id="local-addresses" class="local-addresses">Checking…</div><p>If a computer doesn’t appear, enter its address below. Save the matching household code first.</p><div class="manual-row"><input id="manual-address" aria-label="Other computer’s local address" placeholder="192.168.1.20:43762" autocomplete="off"><button class="button secondary" id="manual-connect" type="button">Connect</button></div><p id="connection-result" class="field-help" role="status"></p><p id="network-warning" class="inline-error" hidden></p></div></details>
+    <p class="settings-bottom"><svg class="icon small"><use href="#i-lock"/></svg>Encrypted between your computers.</p>
+  </dialog>
+</body>
+</html>

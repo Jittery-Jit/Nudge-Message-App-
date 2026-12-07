@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Nudge — reminder</title>
+  <link rel="stylesheet" href="overlay.css">
+  <script src="overlay.js" defer></script>
+</head>
+<body tabindex="0">
+  <div class="overlay-tint"></div>
+  <div class="preview-label" id="preview-label" hidden>REMINDER PREVIEW</div>
+  <main class="note-card" role="alertdialog" aria-modal="true" aria-label="A household reminder" aria-describedby="note-text sender-name">
+    <div class="note-header"><span class="note-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><p class="note-eyebrow">NUDGE <span>/</span> HOUSEHOLD REMINDER</p></div>
+    <h1 id="note-text"></h1>
+    <div class="note-footer"><div class="sender-badge"><span></span><span id="sender-name"></span></div><button id="dismiss" class="dismiss-button">Got it <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button></div>
+    <span class="queue-note" id="queue-note"></span>
+  </main>
+  <div class="dismiss-hint">Click anywhere to dismiss <span>or press</span> <kbd>esc</kbd></div>
+</body>
+</html>
