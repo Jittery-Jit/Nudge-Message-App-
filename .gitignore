@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+coverage/
+test-results/
+.local-tools/
+Nudge-source.zip
+*.p12
+*.pfx
+*.pem
+.env
+.env.*

@@ -1,0 +1,132 @@
+name: Publish app update
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - LICENSE
+      - '**/*.zip'
+  workflow_dispatch:
+
+# Finish one release before starting another; never expose a partial update.
+concurrency:
+  group: nudge-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check one-time release setup
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          node -e 'for (const key of ["MAC_CERTIFICATE", "MAC_CERTIFICATE_PASSWORD", "APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"]) { if (!process.env[key]) { console.error("Missing GitHub Actions secret: " + key + ". See UPDATE_SETUP.md."); process.exitCode = 1; } }'
+      - name: Choose a newer version automatically
+        id: version
+        run: npm run release:version
+
+  build:
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One universal build produces one latest-mac.yml for both Mac architectures.
+          - name: macOS
+            os: macos-latest
+            args: --mac --universal
+          - name: Windows
+            os: windows-latest
+            args: --win --x64
+          - name: Linux
+            os: ubuntu-latest
+            args: --linux --x64
+    name: Build ${{ matrix.name }} update
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Choose the same release version
+        run: npm run release:version
+      - name: Install dependencies
+        run: npm install
+      - run: npm run check
+      - run: npm test
+      - name: Build and verify signed Mac update
+        if: runner.os == 'macOS'
+        run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish never
+        env:
+          NUDGE_RELEASE: 'true'
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Build Windows or Linux update
+        if: runner.os != 'macOS'
+        run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish never
+        env:
+          NUDGE_RELEASE: 'true'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.blockmap
+            dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: update-*
+          path: release-files
+          merge-multiple: true
+      - name: Publish only after every installer is ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v${RELEASE_VERSION}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$RELEASE_COMMIT" --title "Nudge ${RELEASE_VERSION}" --notes 'A new Nudge update. Installed copies can check for updates, download, and restart from inside the app.'
+          elif [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" != "true" ]; then
+            echo "This version is already published; leaving its installers unchanged."
+            exit 0
+          fi
+          for manifest in latest-mac.yml latest.yml latest-linux.yml; do
+            test -f "release-files/$manifest" || { echo "Missing update manifest: $manifest"; exit 1; }
+          done
+          gh release upload "$tag" release-files/* --clobber
+          gh release edit "$tag" --draft=false --latest
